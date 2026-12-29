@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Run in a fresh copy. "prepare" initializes and decomposes, "run" launches a prepared copy.
+set -eo pipefail
+cd "$(dirname "$0")"
+mode=${1:-all}
+case "$mode" in
+    all|prepare|run) ;;
+    *) echo "Usage: ./Allrun [prepare|run]" >&2; exit 2 ;;
+esac
+if [[ ${WM_PROJECT_VERSION:-} != 7 ]]; then
+    echo "Source the OpenFOAM Foundation 7 etc/bashrc first." >&2
+    exit 1
+fi
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+ranks=$(foamDictionary system/decomposeParDict -entry numberOfSubdomains -value)
+if [[ ! $ranks =~ ^[1-9][0-9]*$ || $ranks -lt 2 ]]; then
+    echo "This launcher needs a parallel decomposeParDict." >&2
+    exit 1
+fi
+run_logged() {
+    local log=$1
+    shift
+    echo "Running $*  ->  $log"
+    "$@" >"$log" 2>&1 || { tail -n 35 "$log" >&2; exit 1; }
+}
+if [[ "$mode" != prepare ]]; then
+    if [[ -f ../../DeepFlame/env.sh ]]; then
+        source ../../DeepFlame/env.sh
+        exe="$DF_APPBIN/dfSteadyFoam"
+    else
+        exe=$(command -v dfSteadyFoam || true)
+    fi
+    if [[ ! -x "$exe" || -d "$exe" ]]; then
+        echo 'Build dfSteadyFoam with DeepFlame/Allwmake first.' >&2
+        exit 1
+    fi
+    if [[ -n ${SLURM_NTASKS:-} && $SLURM_NTASKS != "$ranks" ]]; then
+        echo "Use $ranks MPI tasks or change system/decomposeParDict." >&2
+        exit 1
+    fi
+    command -v mpirun >/dev/null || { echo 'Load MPI before running.' >&2; exit 1; }
+fi
+if [[ -e log.dfSteadyFoam ]]; then
+    echo 'A solver log exists. Use a new case copy to start again.' >&2
+    exit 1
+fi
+if [[ "$mode" != run ]]; then
+    if compgen -G 'processor[0-9]*' >/dev/null; then
+        echo 'Use a fresh case copy, or ./Allrun run for an already decomposed case.' >&2
+        exit 1
+    fi
+    if [[ ! -d constant/polyMesh ]]; then
+        run_logged log.blockMesh blockMesh
+    fi
+    run_logged log.checkMesh checkMesh -time 0
+    grep -q 'Mesh OK' log.checkMesh || { tail -n 30 log.checkMesh >&2; exit 1; }
+    run_logged log.setFields setFields
+    run_logged log.decomposePar decomposePar
+fi
+for ((i=0;i<ranks;i++)); do
+    for field in U T p N2 CH4 O2 Ydefault; do
+        [[ -s "processor$i/0/$field" ]] || { echo "Missing processor$i/0/$field. Prepare the case first." >&2; exit 1; }
+    done
+done
+echo "Prepared $ranks ranks."
+if [[ "$mode" == prepare ]]; then exit 0; fi
+export FOAM_SIGFPE=true
+export PETSC_OPTIONS="-no_signal_handler ${PETSC_OPTIONS:-}"
+run_logged log.dfSteadyFoam mpirun -np "$ranks" "$exe" -parallel
+grep -qx End log.dfSteadyFoam || { echo "Missing solver completion message." >&2; exit 1; }
+echo "Solver finished. See log.dfSteadyFoam."

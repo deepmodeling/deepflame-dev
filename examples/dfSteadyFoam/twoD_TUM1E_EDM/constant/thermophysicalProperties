@@ -1,0 +1,16 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      thermophysicalProperties;
+}
+
+// dfSteadyFoam obtains the thermo package from CanteraTorchProperties.
+
+dpdt            false;
+
+inertSpecie     N2;
+
+fuel            CH4;

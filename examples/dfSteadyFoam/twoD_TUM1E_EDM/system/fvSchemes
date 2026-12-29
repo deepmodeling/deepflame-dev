@@ -1,0 +1,64 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      fvSchemes;
+}
+
+ddtSchemes
+{
+    default         steadyState;
+}
+
+gradSchemes
+{
+    grad(CH4) cellLimited Gauss linear 1;
+    grad(O2) cellLimited Gauss linear 1;
+    grad(CO2) cellLimited Gauss linear 1;
+    grad(H2O) cellLimited Gauss linear 1;
+    grad(N2) cellLimited Gauss linear 1;
+    default         Gauss linear;
+    grad(p)         Gauss linear;
+}
+
+divSchemes
+{
+    div((nuEff*dev2(T(grad(U))))) Gauss linear;
+    default                                 none;
+    div(phi,U)                              bounded Gauss upwind;
+    div(phi,Yi)                             bounded Gauss upwind;
+    div(phi,Yi_h)                           bounded Gauss upwind;
+    div(phi,h)                              bounded Gauss upwind;
+    div(phi,ha)                             bounded Gauss upwind;
+    div(phi,K)                              bounded Gauss upwind;
+    div(phid,p)                             bounded Gauss upwind;
+    div(phi,epsilon)                        bounded Gauss upwind;
+    div(phi,k)                              bounded Gauss upwind;
+    div(hDiffCorrFlux)                      Gauss linear;
+    div(((rho*nuEff)*dev2(T(grad(U)))))     Gauss linear;
+}
+
+laplacianSchemes
+{
+    default         Gauss linear corrected;
+}
+
+interpolationSchemes
+{
+    default         linear;
+    interpolate(U)  linear;
+    interpolate(rho) linear;
+}
+
+snGradSchemes
+{
+    default         corrected;
+    snGrad(p)       corrected;
+}
+
+wallDist
+{
+    method          meshWave;
+}

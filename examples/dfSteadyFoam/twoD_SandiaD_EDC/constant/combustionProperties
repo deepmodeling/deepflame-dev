@@ -1,0 +1,19 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    object combustionProperties;
+}
+
+combustionModel EDC;
+EDCCoeffs
+{
+    version v2005;
+    Cgamma 2.1377;
+    Ctau 0.4083;
+    exp1 2;
+    exp2 2;
+    // Weight the EDC exchange coefficient by each species turnover rate.
+    semiImplicit true;
+}

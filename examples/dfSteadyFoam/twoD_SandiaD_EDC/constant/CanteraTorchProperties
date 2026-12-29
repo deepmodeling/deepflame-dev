@@ -1,0 +1,28 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    object CanteraTorchProperties;
+}
+
+chemistry on;
+CanteraMechanismFile "constant/gri30.yaml";
+transportModel UnityLewis;
+Sct 0.7;
+speciesDiffusionEnthalpyCorrection on;
+logSpeciesDiffusionEnthalpyCorrection off;
+inertSpecie "N2";
+splittingStrategy off;
+odeCoeffs
+{
+    relTol 1e-8;
+    absTol 1e-14;
+}
+TorchSettings { torch off; GPU off; log off; }
+loadbalancing
+{
+    active true;
+    log false;
+    algorithm allAverage;
+}

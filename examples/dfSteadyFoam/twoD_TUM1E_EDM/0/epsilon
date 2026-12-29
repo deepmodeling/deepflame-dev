@@ -1,0 +1,74 @@
+FoamFile
+{
+ version 2.0;
+ format ascii;
+ class volScalarField;
+ location "0";
+ object epsilon;
+}
+dimensions [0 2 -3 0 0 0 0];
+internalField uniform 1;
+boundaryField
+{
+    goxInlet
+    {
+        type fixedValue;
+        value uniform 478286.5579794362;
+    }
+    gch4Inlet
+    {
+        type fixedValue;
+        value uniform 2281778.512056572;
+    }
+    postTip
+    {
+        type epsilonWallFunction;
+        value uniform 1503.86449861;
+    }
+    goxWall
+    {
+        type epsilonWallFunction;
+        value uniform 1503.86449861;
+    }
+    gch4InnerWall
+    {
+        type epsilonWallFunction;
+        value uniform 1503.86449861;
+    }
+    gch4OuterWall
+    {
+        type epsilonWallFunction;
+        value uniform 1503.86449861;
+    }
+    faceplate
+    {
+        type epsilonWallFunction;
+        value uniform 1503.86449861;
+    }
+    chamberWall
+    {
+        type epsilonWallFunction;
+        value uniform 1503.86449861;
+    }
+    nozzleWall
+    {
+        type epsilonWallFunction;
+        value uniform 1503.86449861;
+    }
+    outlet
+    {
+        type zeroGradient;
+    }
+    wedgeMinus
+    {
+        type wedge;
+    }
+    wedgePlus
+    {
+        type wedge;
+    }
+    axis
+    {
+        type empty;
+    }
+}

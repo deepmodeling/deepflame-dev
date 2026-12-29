@@ -1,0 +1,71 @@
+FoamFile
+{
+ version 2.0;
+ format ascii;
+ class volVectorField;
+ location "0";
+ object U;
+}
+dimensions [0 1 -1 0 0 0 0];
+internalField uniform (0 0 0);
+boundaryField
+{
+    goxInlet
+    {
+        type flowRateInletVelocity;
+        massFlowRate constant 0.00062500000000000001;
+        rho rho;
+        value uniform (152.5360424272357 0 0);
+    }
+    gch4Inlet
+    {
+        type flowRateInletVelocity;
+        massFlowRate constant 0.00023611111111111112;
+        rho rho;
+        value uniform (161.7636412184251 0 0);
+    }
+    postTip
+    {
+        type noSlip;
+    }
+    goxWall
+    {
+        type noSlip;
+    }
+    gch4InnerWall
+    {
+        type noSlip;
+    }
+    gch4OuterWall
+    {
+        type noSlip;
+    }
+    faceplate
+    {
+        type noSlip;
+    }
+    chamberWall
+    {
+        type noSlip;
+    }
+    nozzleWall
+    {
+        type noSlip;
+    }
+    outlet
+    {
+        type zeroGradient;
+    }
+    wedgeMinus
+    {
+        type wedge;
+    }
+    wedgePlus
+    {
+        type wedge;
+    }
+    axis
+    {
+        type empty;
+    }
+}

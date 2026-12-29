@@ -1,0 +1,64 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    object setFieldsDict;
+}
+
+defaultFieldValues
+(
+    volScalarFieldValue T 291
+    volVectorFieldValue U (0 0 0.9)
+    volScalarFieldValue H2 0
+    volScalarFieldValue H 0
+    volScalarFieldValue O 0
+    volScalarFieldValue O2 0.23
+    volScalarFieldValue OH 0
+    volScalarFieldValue H2O 0
+    volScalarFieldValue CH4 0
+    volScalarFieldValue CO 0
+    volScalarFieldValue CO2 0
+    volScalarFieldValue N2 0.77
+);
+regions
+(
+    boxToCell
+    {
+        box (0 -0.001 -0.1) (0.0036 0.001 0);
+        fieldValues
+        (
+            volScalarFieldValue T 294
+            volVectorFieldValue U (0 0 49.6)
+            volScalarFieldValue H2 0
+            volScalarFieldValue H 0
+            volScalarFieldValue O 0
+            volScalarFieldValue O2 0.1966
+            volScalarFieldValue OH 0
+            volScalarFieldValue H2O 0
+            volScalarFieldValue CH4 0.1561
+            volScalarFieldValue CO 0
+            volScalarFieldValue CO2 0
+            volScalarFieldValue N2 0.6473
+        );
+    }
+    boxToCell
+    {
+        box (0.00385 -0.001 -0.1) (0.0091 0.001 0);
+        fieldValues
+        (
+            volScalarFieldValue T 1880
+            volVectorFieldValue U (0 0 11.4)
+            volScalarFieldValue H2 1.29e-4
+            volScalarFieldValue H 2.48e-5
+            volScalarFieldValue O 7.47e-4
+            volScalarFieldValue O2 0.054
+            volScalarFieldValue OH 0.0028
+            volScalarFieldValue H2O 0.0942
+            volScalarFieldValue CH4 0
+            volScalarFieldValue CO 4.07e-3
+            volScalarFieldValue CO2 0.1098
+            volScalarFieldValue N2 0.7342292
+        );
+    }
+);

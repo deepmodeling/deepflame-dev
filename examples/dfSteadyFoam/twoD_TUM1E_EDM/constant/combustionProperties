@@ -1,0 +1,31 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  7
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2;
+    format          ascii;
+    class           dictionary;
+    location        "constant";
+    object          combustionProperties;
+}
+
+combustionModel eddyDissipationModel;
+
+eddyDissipationModelCoeffs
+{
+    chemicalSourceRelaxation 1;
+    // Use one limiting-reactant rate with stoichiometric species sources.
+    semiImplicit    true;
+    C_EDC 4;
+    C_Diff          1;
+    C_Stiff         1;
+    C_Prod          -1;
+}
+
+
+// ************************************************************************* //

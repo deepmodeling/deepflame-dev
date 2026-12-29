@@ -1,0 +1,83 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    object fvSolution;
+}
+
+algorithm COUPLED;
+COUPLED
+{
+    solveAbsolutePressure true;
+    transonic false;
+    preserveRestartFlux false;
+    coupledDamping 0.5;
+    velocityStepThermoRatio 0.1;
+    pressureStepFloorFraction 0.1;
+    scalarAnderson false;
+}
+
+solvers
+{
+    "rho.*" { solver diagonal; }
+    "(U|ha|k|epsilon)"
+    {
+        solver PBiCGStab;
+        preconditioner DILU;
+        tolerance 1e-8;
+        relTol 0.001;
+        minIter 1;
+    }
+    Yi
+    {
+        solver PBiCGStab;
+        preconditioner DILU;
+        tolerance 1e-12;
+        relTol 0;
+    }
+}
+relaxationFactors
+{
+    equations
+    {
+        k 0.70;
+        epsilon 0.70;
+        ha 0.80;
+        H2 0.80;
+        H 0.80;
+        O 0.80;
+        O2 0.80;
+        OH 0.80;
+        H2O 0.80;
+        HO2 0.80;
+        H2O2 0.80;
+        C 0.80;
+        CH 0.80;
+        CH2 0.80;
+        CH2(S) 0.80;
+        CH3 0.80;
+        CH4 0.80;
+        CO 0.80;
+        CO2 0.80;
+        HCO 0.80;
+        CH2O 0.80;
+        CH2OH 0.80;
+        CH3O 0.80;
+        CH3OH 0.80;
+        C2H 0.80;
+        C2H2 0.80;
+        C2H3 0.80;
+        C2H4 0.80;
+        C2H5 0.80;
+        C2H6 0.80;
+        HCCO 0.80;
+        CH2CO 0.80;
+        HCCOH 0.80;
+        AR 0.80;
+        C3H7 0.80;
+        C3H8 0.80;
+        CH2CHO 0.80;
+        CH3CHO 0.80;
+    }
+}

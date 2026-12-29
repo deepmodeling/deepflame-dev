@@ -1,0 +1,65 @@
+FoamFile
+{
+ version 2.0;
+ format ascii;
+ class volScalarField;
+ location "0";
+ object p;
+}
+dimensions [1 -1 -2 0 0 0 0];
+internalField uniform 1698000;
+boundaryField
+{
+    goxInlet
+    {
+        type zeroGradient;
+    }
+    gch4Inlet
+    {
+        type zeroGradient;
+    }
+    postTip
+    {
+        type zeroGradient;
+    }
+    goxWall
+    {
+        type zeroGradient;
+    }
+    gch4InnerWall
+    {
+        type zeroGradient;
+    }
+    gch4OuterWall
+    {
+        type zeroGradient;
+    }
+    faceplate
+    {
+        type zeroGradient;
+    }
+    chamberWall
+    {
+        type zeroGradient;
+    }
+    nozzleWall
+    {
+        type zeroGradient;
+    }
+    outlet
+    {
+        type zeroGradient;
+    }
+    wedgeMinus
+    {
+        type wedge;
+    }
+    wedgePlus
+    {
+        type wedge;
+    }
+    axis
+    {
+        type empty;
+    }
+}

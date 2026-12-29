@@ -1,0 +1,24 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    object controlDict;
+}
+
+application dfSteadyFoam;
+startFrom startTime;
+startTime 0;
+stopAt endTime;
+endTime 2000;
+deltaT 1;
+adjustTimeStep no;
+writeControl timeStep;
+writeInterval 20;
+purgeWrite 0;
+writeFormat ascii;
+writePrecision 15;
+writeCompression off;
+timeFormat general;
+timePrecision 6;
+runTimeModifiable false;
