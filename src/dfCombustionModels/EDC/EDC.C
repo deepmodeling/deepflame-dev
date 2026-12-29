@@ -24,6 +24,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "EDC.H"
+#include "rhoThermo.H"
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -66,8 +67,13 @@ Foam::combustionModels::EDC<ReactionThermo>::EDC
         ),
         this->mesh(),
         dimensionedScalar(dimless, 0)
-    )
-{}
+    ),
+    sink_(this->mesh().nCells(), 0),
+    mixingRate_(this->mesh().nCells(), 0)
+{
+    Info<< "EDC semi-implicit species turnover: "
+        << this->coeffs().lookupOrDefault("semiImplicit", false) << endl;
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
@@ -167,6 +173,33 @@ void Foam::combustionModels::EDC<ReactionThermo>::correct()
         }
     }
 
+    if (this->coeffs().lookupOrDefault("semiImplicit", false))
+    {
+        // Use the density supplied to the reactor in getProblems().
+        const volScalarField& rhoChem =
+            dynamic_cast<rhoThermo&>(this->thermo()).rho();
+        const scalarField& V = this->mesh().V();
+        forAll(sink_, celli)
+        {
+            if (!(tauStar[celli] > 0))
+            {
+                FatalErrorInFunction << "Invalid EDC residence time "
+                    << tauStar[celli] << " in cell " << celli
+                    << abort(FatalError);
+            }
+            if (!(k[celli] > 0 && epsilon[celli] > 0 && rhoChem[celli] > 0))
+            {
+                FatalErrorInFunction
+                    << "Invalid EDC mixing state in cell " << celli
+                    << ": k=" << k[celli] << " epsilon=" << epsilon[celli]
+                    << " rho=" << rhoChem[celli] << abort(FatalError);
+            }
+            const scalar mass = V[celli]*rhoChem[celli];
+            sink_[celli] = mass*kappa_[celli]/tauStar[celli];
+            mixingRate_[celli] = mass*epsilon[celli]/k[celli];
+        }
+    }
+
     this->chemistryPtr_->solve(tauStar);
 }
 
@@ -175,7 +208,29 @@ template<class ReactionThermo>
 Foam::tmp<Foam::fvScalarMatrix>
 Foam::combustionModels::EDC<ReactionThermo>::R(volScalarField& Y) const
 {
-    return kappa_*laminar<ReactionThermo>::R(Y);
+    tmp<fvScalarMatrix> tRate = kappa_*laminar<ReactionThermo>::R(Y);
+    if (this->coeffs().lookupOrDefault("semiImplicit", false))
+    {
+        // OpenFOAM stores -S in source(), where S = V*kappa*RR.
+        // Weight the frozen exchange derivative by the species turnover
+        // rate relative to turbulent mixing. The mass-rate form avoids
+        // division by a trace Y. No reaction gives no implicit exchange.
+        // S(Y) = S(old) - d*(Y - Yold), so the steady rate is unchanged.
+        fvScalarMatrix& rate = tRate.ref();
+        scalarField& diag = rate.diag();
+        scalarField& source = rate.source();
+        const scalarField& oldY = Y.primitiveField();
+        forAll(source, c)
+        {
+            const scalar turnover = mag(source[c]);
+            if (turnover == 0) continue;
+            const scalar mixed = mixingRate_[c]*oldY[c];
+            const scalar d = sink_[c]*(turnover/(turnover + mixed));
+            diag[c] -= d;
+            source[c] -= d*oldY[c];
+        }
+    }
+    return tRate;
 }
 
 

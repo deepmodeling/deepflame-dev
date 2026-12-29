@@ -73,6 +73,9 @@ class eddyDissipationModel
 
         volScalarField PV_;
 
+        //- Cell mass times the selected EDM frequency [kg/s]
+        scalarField mixingRate_;
+
     // Private Member Functions
 
         //- Return the reciprocal of the turbulent mixing time scale
@@ -117,6 +120,9 @@ public:
 
         //- Correct combustion rate
         virtual void correct();
+
+        //- Linearize the signed single-step rate on the EDM mixing time
+        virtual tmp<fvScalarMatrix> R(volScalarField& Y) const override;
 
         //- Update properties
         virtual bool read();

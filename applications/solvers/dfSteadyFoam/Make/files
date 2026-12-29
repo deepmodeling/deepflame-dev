@@ -1,3 +1,6 @@
+coupled/petscUPCoupledSolver.C
+coupled/speciesNormalisation.C
+coupled/scalarAndersonMixer.C
 dfSteadyFoam.C
 
 EXE = $(DF_APPBIN)/dfSteadyFoam

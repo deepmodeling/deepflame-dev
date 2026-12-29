@@ -1,13 +1,86 @@
 Info<< "Reading thermophysical properties\n" << endl;
 
-CanteraMixture::setEnergyName("hs");
-// fluidThermo* pThermo = new hePsiThermo<psiThermo, CanteraMixture>(mesh, word::null);
-fluidThermo* pThermo = new heRhoThermo<rhoThermo, CanteraMixture>(mesh, word::null);
+CanteraMixture::setEnergyName(useCoupled ? "ha" : "hs");
+
+auto readVelocity = [&]()
+{
+    Info<< "Reading field U\n" << endl;
+    return new volVectorField
+    (
+        IOobject("U", runTime.timeName(), mesh, IOobject::MUST_READ, IOobject::AUTO_WRITE),
+        mesh
+    );
+};
+
+autoPtr<volVectorField> velocity;
+autoPtr<surfaceScalarField> massFlux;
+bool preserveRestartPhi = false;
+if (useCoupled)
+{
+    // totalPressure and totalTemperature may look up U and phi during
+    // construction of the thermodynamic fields.
+    velocity.reset(readVelocity());
+    IOobject header
+    (
+        "phi", runTime.timeName(), mesh, IOobject::READ_IF_PRESENT,
+        IOobject::NO_WRITE, false
+    );
+    preserveRestartPhi =
+        simple.dict().lookupOrDefault<Switch>("preserveRestartFlux", false)
+     && header.typeHeaderOk<surfaceScalarField>(true);
+    massFlux.reset(new surfaceScalarField
+    (
+        IOobject("phi", runTime.timeName(), mesh, IOobject::READ_IF_PRESENT, IOobject::AUTO_WRITE),
+        dimensionedScalar("rhoRef", dimDensity, 1.0)
+       *(linearInterpolate(velocity()) & mesh.Sf())
+    ));
+}
+
+const word combModelName
+(
+    IOdictionary
+    (
+        IOobject
+        (
+            "combustionProperties",
+            runTime.constant(),
+            mesh,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE,
+            false
+        )
+    ).lookup("combustionModel")
+);
+
+const bool useSingleStepMixture = useCoupled &&
+(
+    combModelName == "eddyDissipationModel"
+ || combModelName == "infinitelyFastChemistry"
+);
+
+fluidThermo* pThermo = nullptr;
+
+if (useSingleStepMixture)
+{
+    Info<< "Selecting single-step Cantera mixture for "
+        << combModelName << endl;
+
+    pThermo = new heRhoThermo<rhoThermo, dfSingleStepReactingMixture>
+    (
+        mesh,
+        word::null
+    );
+}
+else
+{
+    pThermo = new heRhoThermo<rhoThermo, CanteraMixture>
+    (
+        mesh,
+        word::null
+    );
+}
+
 fluidThermo& thermo = *pThermo;
-// thermo.validate(args.executable(), "ha");
-
-// SLGThermo slgThermo(mesh, thermo);
-
 const volScalarField& psi = thermo.psi();
 volScalarField& p = thermo.p();
 volScalarField& T = thermo.T();
@@ -25,39 +98,44 @@ volScalarField rho
     thermo.rho()
 );
 
-
-Info<< "Reading field U\n" << endl;
-volVectorField U
-(
-    IOobject
+if (!useCoupled)
+{
+    velocity.reset(readVelocity());
+    massFlux.reset(new surfaceScalarField
     (
-        "U",
-        runTime.timeName(),
-        mesh,
-        IOobject::MUST_READ,
-        IOobject::AUTO_WRITE
-    ),
-    mesh
-);
+        IOobject("phi", runTime.timeName(), mesh, IOobject::READ_IF_PRESENT, IOobject::AUTO_WRITE),
+        linearInterpolate(rho*velocity()) & mesh.Sf()
+    ));
+}
 
-// #include "compressibleCreatePhi.H"
-surfaceScalarField phi
-(
-    IOobject
-    (
-        "phi",
-        runTime.timeName(),
-        mesh,
-        IOobject::READ_IF_PRESENT,
-        IOobject::AUTO_WRITE
-    ),
-    linearInterpolate(rho*U) & mesh.Sf()
-);
-
+volVectorField& U = velocity();
+surfaceScalarField& phi = massFlux();
+if (useCoupled)
+{
+    if (preserveRestartPhi)
+    {
+        Info<< "Preserving checkpoint mass flux, including pressure-interpolation correction"
+            << endl;
+    }
+    else
+    {
+        phi = linearInterpolate(rho*U) & mesh.Sf();
+    }
+}
 U.correctBoundaryConditions();
 p.correctBoundaryConditions();
 
-pressureControl pressureControl(p, rho, simple.dict(), false);
+const bool solveAbsolutePressure =
+    useCoupled && simple.dict().lookupOrDefault<Switch>("solveAbsolutePressure", true);
+pressureControl pressureControl
+(
+    p, rho, simple.dict(), useCoupled && !solveAbsolutePressure
+);
+if (useCoupled)
+{
+    Info<< "Absolute compressible pressure solve: "
+        << (solveAbsolutePressure ? "on" : "off") << endl;
+}
 
 mesh.setFluxRequired(p.name());
 
@@ -73,7 +151,6 @@ autoPtr<compressible::turbulenceModel> turbulence
     )
 );
 
-
 Info<< "Creating reaction model\n" << endl;
 autoPtr<CombustionModel<basicThermo>> combustion
 (
@@ -81,8 +158,6 @@ autoPtr<CombustionModel<basicThermo>> combustion
 );
 Info<< "end Creating reaction model\n" << endl;
 
-
-const word combModelName(mesh.objectRegistry::lookupObject<IOdictionary>("combustionProperties").lookup("combustionModel"));
 Info << "Combustion Model Name is confirmed as "<< combModelName << endl;
 
 const word turbName(mesh.objectRegistry::lookupObject<IOdictionary>("turbulenceProperties").lookup("simulationType"));
@@ -95,11 +170,7 @@ forAll(Y, i)
 }
 const word inertSpecie(chemistry->lookup("inertSpecie"));
 const label inertIndex(chemistry->species()[inertSpecie]);
-// chemistry->setEnergyName("hs");
-// chemistry->setEnergyName("hs");
-// Info << "energy name is  "<< thermo.he().name() << endl;
 chemistry->updateEnergy();
-
 
 if(combModelName!="ESF" && combModelName!="flareFGM"  && combModelName!="DeePFGM" && combModelName!="FSD")
 {
@@ -129,47 +200,7 @@ forAll(Y, i)
 fields.add(thermo.he());
 }
 
-
 const scalar Sct = chemistry->lookupOrDefault("Sct", 1.);
-// volScalarField diffAlphaD
-// (
-//     IOobject
-//     (
-//         "diffAlphaD",
-//         runTime.timeName(),
-//         mesh,
-//         IOobject::NO_READ,
-//         IOobject::NO_WRITE
-//     ),
-//     mesh,
-//     dimensionedScalar(dimEnergy/dimTime/dimVolume, 0)
-// );
-// volVectorField hDiffCorrFlux
-// (
-//     IOobject
-//     (
-//         "hDiffCorrFlux",
-//         runTime.timeName(),
-//         mesh,
-//         IOobject::NO_READ,
-//         IOobject::NO_WRITE
-//     ),
-//     mesh,
-//     dimensionedVector(dimensionSet(1,0,-3,0,0,0,0), Zero)
-// );
-// volVectorField sumYDiffError
-// (
-//     IOobject
-//     (
-//         "sumYDiffError",
-//         runTime.timeName(),
-//         mesh,
-//         IOobject::NO_READ,
-//         IOobject::NO_WRITE
-//     ),
-//     mesh,
-//     dimensionedVector("sumYDiffError", dimDynamicViscosity/dimLength, Zero)
-// );
 
 IOdictionary CanteraTorchProperties
 (

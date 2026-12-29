@@ -22,19 +22,16 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Application
-    rhoPimpleFoam
+    dfSteadyFoam
 
 Description
-    Transient solver for turbulent flow of compressible fluids for HVAC and
-    similar applications, with optional mesh motion and mesh topology changes.
-
-    Uses the flexible PIMPLE (PISO-SIMPLE) solution for time-resolved and
-    pseudo-transient simulations.
+    Steady reacting flow with segregated SIMPLE or a coupled PETSc U-p solve.
 
 \*---------------------------------------------------------------------------*/
 #include "stdlib.h"
 #include "dfChemistryModel.H"
 #include "CanteraMixture.H"
+#include "dfSingleStepReactingMixture.H"
 // #include "hePsiThermo.H"
 #include "heRhoThermo.H"
 
@@ -101,6 +98,7 @@ Description
 
     #include "upwind.H"
     #include "CanteraMixture.H"
+#include "dfSingleStepReactingMixture.H"
     #include "multivariateGaussConvectionScheme.H"
     #include "limitedSurfaceInterpolationScheme.H"
 #else
@@ -127,80 +125,45 @@ int offset;
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
+#include "coupled/petscUPCoupledSolver.H"
+#include "coupled/scalarAndersonMixer.H"
+#include "coupled/speciesNormalisation.H"
+#include "coupled/conservationAudit.H"
+#include "coupled/schemes.H"
+#include "coupled/speciesEnthalpy.H"
+
+bool Foam::conservationAuditEnabled = false;
+
 int main(int argc, char *argv[])
 {
 #ifdef USE_PYTORCH
-    pybind11::scoped_interpreter guard{};//start python interpreter
+    pybind11::scoped_interpreter guard{};
 #endif
+    // Post-processing needs exactly the same controls and fields as a solve.
+    #define CREATE_CONTROL createSteadyControl.H
     #include "postProcess.H"
     #include "setRootCaseLists.H"
     #include "createTime.H"
     #include "createMesh.H"
-    #include "createControl.H"
+    #include "createSteadyControl.H"
     #include "createFields.H"
     #include "initContinuityErrs.H"
 
-    #ifdef ODE_GPU_SOLVER
+#ifdef ODE_GPU_SOLVER
     #include "createFields_GPU.H"
-    #endif
+#endif
 
     turbulence->validate();
 
-    // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-    
-    Info<< "\nStarting time loop\n" << endl;
-
-    while (simple.loop(runTime))
+    if (useCoupled)
     {
-        Info<< "Time = " << runTime.timeName() << nl << endl;
-
-        // #include "rhoEqn.H"
-
-        #include "UEqn.H"
-
-        if(combModelName!="ESF" && combModelName!="flareFGM"  && combModelName!="DeePFGM" && combModelName!="FSD")
-        {
-            #include "YEqn.H"
-
-            #include "EEqn.H"
-            
-            chemistry->correctThermo();
-
-            Info<< "min/max(T) = "
-                << min(T).value() << ", " << max(T).value() << endl;
-        }
-        else
-        {
-            combustion->correct();
-        }
-
-        // update T for debug
-
-        if (simple.consistent())
-        {
-            #include "pcEqn.H"
-        }
-        else
-        {
-            #include "pEqn.H"
-        }
-
-        Info<< "min/max(p) = " << min(p).value() << ", " << max(p).value() << endl;
-
-        turbulence->correct();
-        // rho = thermo.rho();
-
-        runTime.write();
-
-        Info<< "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
-            << "  ClockTime = " << runTime.elapsedClockTime() << " s"
-            << nl << endl;
+        #include "coupled/runCoupled.H"
+    }
+    else
+    {
+        #include "runSimple.H"
     }
 
     Info<< "End\n" << endl;
-
     return 0;
 }
-
-
-// ************************************************************************* //

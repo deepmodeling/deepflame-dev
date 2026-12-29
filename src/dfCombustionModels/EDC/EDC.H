@@ -148,6 +148,12 @@ class EDC
         //- Mixing parameter
         volScalarField kappa_;
 
+        //- Integrated EDC destruction coefficient V*kappa*rho/tauStar
+        scalarField sink_;
+
+        //- Cell mass divided by the turbulent mixing time k/epsilon [kg/s]
+        scalarField mixingRate_;
+
 
 public:
 

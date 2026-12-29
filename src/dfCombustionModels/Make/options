@@ -48,7 +48,7 @@ LIB_LIBS = \
     -lregionModels \
     -ldfCanteraMixture \
     -ldfChemistryModel \
-    $(CANTERA_ROOT)/lib/libcantera.so \
+    $(DF_CANTERA_LIB) \
     $(if $(LIBTORCH_ROOT),$(LIBTORCH_ROOT)/lib/libtorch.so,) \
     $(if $(LIBTORCH_ROOT),$(LIBTORCH_ROOT)/lib/libc10.so,) \
     $(if $(LIBTORCH_ROOT),-rdynamic,) \

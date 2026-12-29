@@ -66,8 +66,11 @@ eddyDissipationModel<ReactionThermo>::eddyDissipationModel
         ),
         this->mesh(),
         dimensionedScalar("zero",dimless,1.0)
-    )
-{}
+    ),
+    mixingRate_(this->mesh().nCells(), 0)
+{
+    Info<< "EDM semi-implicit common mixing rate: " << this->semiImplicit_ << endl;
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
@@ -109,13 +112,28 @@ void eddyDissipationModel<ReactionThermo>::correct()
     //- Set the product volume field, needed by alphat BC
     calcPV();
 
+    if (this->semiImplicit_)
+    {
+        const auto tk = this->turbulence().k();
+        const auto teps = this->turbulence().epsilon();
+        const auto trho = this->rho();
+        forAll(mixingRate_, c)
+        {
+            if (!(tk()[c] > 0 && teps()[c] > 0 && trho()[c] > 0))
+            {
+                FatalErrorInFunction << "Invalid EDM mixing state in cell " << c
+                    << abort(FatalError);
+            }
+            mixingRate_[c] = 0;
+        }
+    }
+
     this->wFuel_ ==
         dimensionedScalar("zero", dimMass/pow3(dimLength)/dimTime, 0.0);
 
     // if (this->active())
     {
         CanteraMixture& mixture_ = dynamic_cast<CanteraMixture&>(this->thermo());
-        this->singleMixture_.fresCorrect();
 
         const label fuelI = this->singleMixture_.fuelIndex();
 
@@ -127,43 +145,77 @@ void eddyDissipationModel<ReactionThermo>::correct()
         {
             const volScalarField& YO2 = mixture_.Y("O2");
 
-//            this->wFuel_ ==
-//                this->rho()/(this->mesh().time().deltaT()*C_)
-//               *min(YFuel, YO2/s.value());
+            volScalarField rt(rtTurb());
+            if (this->mesh().objectRegistry::foundObject<compressible::LESModel>
+                (turbulenceModel::propertiesName))
+            {
+                rt = max(rt, rtDiff());
+            }
 
-/*
+            // Steady mixing-controlled EDM. rtTurb() includes C_EDC.
             this->wFuel_ ==
-                  C_
-                * this->rho()
-                * this->turbulence().epsilon()
-                / max(this->turbulence().k(),
-                  dimensionedScalar("SMALL",dimVelocity*dimVelocity,SMALL))
-                * min(YFuel, YO2/s.value());
-*/
+                this->rho()*min(YFuel, YO2/s.value())*rt;
 
-/*
-            this->wFuel_ ==
-                  this->rho()
-                * min(YFuel, YO2/s.value())
-                * max(rtTurb(),rtDiff());
-*/
+            if (this->semiImplicit_)
+            {
+                // Use exactly the frequency selected for wFuel_, including
+                // the diffusion branch when this is an LES calculation.
+                const auto trho = this->rho();
+                const auto& V = this->mesh().V();
+                forAll(mixingRate_, c)
+                {
+                    mixingRate_[c] = V[c]*trho()[c]*rt[c];
+                }
+            }
 
-            volScalarField rt(max(rtTurb(),rtDiff()));
-
-            // clipping of wFuel to prevent negative HRR
-            // this->wFuel_ ==
-            //     this->rho()
-            //     * min(max(0*YFuel,YFuel), max(0*YO2,YO2)/s.value())
-            //     / this->mesh_.time().deltaT() *
-            //     min(1./ Cstiff_* (1 - exp(- Cstiff_*this->mesh_.time().deltaT() * rt)),1.0);
-
-            this->wFuel_ ==
-                  this->rho()
-                * min(YFuel, YO2/s.value())
-                / this->mesh_.time().deltaT() / Cstiff_
-                * (1 - exp(- Cstiff_*this->mesh_.time().deltaT() * rt));
+            // Monitor the raw source before semi-implicit species splitting.
+            scalar fuelRate = 0;
+            const scalarField& volumes = this->mesh().V();
+            forAll(volumes, celli)
+            {
+                fuelRate += volumes[celli]*this->wFuel_[celli];
+            }
+            reduce(fuelRate, sumOp<scalar>());
+            Info<< "EDM_MIXING time=" << this->mesh().time().timeName()
+                << " C_EDC=" << C_ << " rawFuelKgPerSec=" << fuelRate << endl;
         }
     }
+}
+
+
+template<class ReactionThermo>
+tmp<fvScalarMatrix> eddyDissipationModel<ReactionThermo>::R
+(
+    volScalarField& Y
+) const
+{
+    if (!this->semiImplicit_)
+    {
+        return singleStepCombustion<ReactionThermo>::R(Y);
+    }
+
+    // EDM relaxes each participating species toward the composition
+    // after complete reaction of the limiting reactant. With the extent
+    // frozen by correct(), Ytarget_i = Yold_i + nu_i*min(Yfuel,YO2/s).
+    // Use the same physical mixing frequency for every participant.
+    // At assembly the signed source is exactly nu_i*wFuel_, including
+    // trace concentrations. There is no division by a species gap.
+    tmp<fvScalarMatrix> tRate(new fvScalarMatrix(Y, dimMass/dimTime));
+    const label i = this->singleMixture_.species()[Y.member()];
+    const scalar nu = this->singleMixture_.specieStoichCoeffs()[i];
+    if (nu == 0) return tRate;
+
+    fvScalarMatrix& rate = tRate.ref();
+    scalarField& diag = rate.diag();
+    scalarField& source = rate.source();
+    const auto& V = this->mesh().V();
+    forAll(diag, c)
+    {
+        // The right-hand-side matrix acts as diag*Y - source.
+        diag[c] = -mixingRate_[c];
+        source[c] = diag[c]*Y[c] - V[c]*nu*this->wFuel_[c];
+    }
+    return tRate;
 }
 
 

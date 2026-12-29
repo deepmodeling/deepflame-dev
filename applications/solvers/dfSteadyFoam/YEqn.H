@@ -1,29 +1,27 @@
-     // should only for CPUSolver
-
-    tmp<fv::convectionScheme<scalar>> mvConvection
-    (
-        fv::convectionScheme<scalar>::New
-        (
-            mesh,
-            fields,
-            phi,
-            mesh.divScheme("div(phi,Yi_h)")
-        )
-    );
-
-
-    label flag_mpi_init;
-    MPI_Initialized(&flag_mpi_init);
-    if(flag_mpi_init) MPI_Barrier(PstreamGlobals::MPI_COMM_FOAM);
-
+{
+    // OpenFOAM 7 registers bounded Gauss upwind as a scalar scheme.
+    // Preserve the multivariate path for the standard SIMPLE schemes.
+    tmp<fv::convectionScheme<scalar>> mvConvection;
+    if (isLegacyBoundedGaussUpwind(mesh, "div(phi,Yi_h)"))
     {
-               
+        mvConvection = fv::convectionScheme<scalar>::New
+        (
+            mesh, phi, mesh.divScheme("div(phi,Yi_h)")
+        );
+    }
+    else
+    {
+        mvConvection = fv::convectionScheme<scalar>::New
+        (
+            mesh, fields, phi, mesh.divScheme("div(phi,Yi_h)")
+        );
+    }
+
+    // PETSc may initialize MPI in a serial process. Only parallel
+    // OpenFOAM runs have an MPI_COMM_FOAM communicator.
+    if (Pstream::parRun()) MPI_Barrier(PstreamGlobals::MPI_COMM_FOAM);
     combustion->correct();
-
-    //label flag_mpi_init;
-    //MPI_Initialized(&flag_mpi_init);
-    if(flag_mpi_init) MPI_Barrier(PstreamGlobals::MPI_COMM_FOAM);
-
+    if (Pstream::parRun()) MPI_Barrier(PstreamGlobals::MPI_COMM_FOAM);
 
     volScalarField Yt(0.0*Y[0]);
     forAll(Y, i)
