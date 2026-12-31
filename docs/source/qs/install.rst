@@ -74,8 +74,8 @@ To install DeepFlame from source, follow the steps below.
 Prerequisites
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The installation of DeepFlame is simple and requires **OpenFOAM-7**, **LibCantera**, and **PyTorch**.
-
+The default DeepFlame build uses **OpenFOAM-7**, **LibCantera**, and **PyTorch**.
+The ``dfSteadyFoam`` solver also requires **PETSc** with **MUMPS** support.
 
 First, install OpenFOAM-7.
 
@@ -130,6 +130,38 @@ Alternatively, one can `compile OpenFOAM-7 from source code <https://openfoam.or
 
 .. Note:: Check your ``Miniconda3/envs/deepflame`` directory and make sure the install was successful (lib/ include/ etc. exist).
 
+Install **PETSc with MUMPS** using one of the following methods.
+
+On `Ubuntu 20.04 <https://releases.ubuntu.com/focal/>`_, you can use APT to download
+and install the prebuilt ``.deb`` packages.
+
+.. code-block:: bash
+
+    sudo apt install --no-install-recommends libpetsc-real3.12-dev libmumps-5.2.1
+
+Alternatively, use ``thirdParty/install-petsc.sh`` to build
+`PETSc <https://petsc.org/release/install/download/>`_ 3.12.4 from source.
+The script builds `MUMPS <https://petsc.org/release/manualpages/Mat/MATSOLVERMUMPS/>`_
+with MPI support and configures PETSc to use MUMPS as a parallel direct solver.
+It then installs PETSc in ``thirdParty/petsc-mumps/``.
+
+.. note::
+    The script uses ``mpicc``, ``mpicxx``, and ``mpifort`` from your ``PATH``.
+    Make sure they belong to the same MPI installation that OpenFOAM uses.
+    If needed, source OpenFOAM's ``etc/bashrc`` first.
+
+    To use your own source archives, place them in ``thirdParty/distfiles/``
+    before running the script. Leave them compressed and keep the filenames
+    specified in ``thirdParty/install-petsc.sh``, such as ``petsc-3.12.4.tar.gz``.
+    The script downloads only missing archives and verifies the SHA-256
+    checksum of each archive.
+
+From the root of the cloned DeepFlame repository, run the PETSc installer
+before ``configure.sh``.
+
+.. code-block:: bash
+
+    ./thirdParty/install-petsc.sh
 
 Configure
 ~~~~~~~~~~~~~~~~~~~~~~~~~
