@@ -63,7 +63,8 @@ bashrc
 src_orig
 libtorch/
 polyMesh/
-thirdParty
+/thirdParty/*
+!/thirdParty/install-petsc.sh
 libtorch*.zip*
 .DS_Store
 __pycache__/

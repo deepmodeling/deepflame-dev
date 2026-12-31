@@ -11,7 +11,10 @@ wclean ./src/dfChemistryModel
 wclean ./src/lagrangian/spray
 wclean ./src/lagrangian/turbulence
 wclean ./src/lagrangian/intermediate
+wclean ./src/lagrangian/intermediate/submodels/Reacting/PhaseChangeModel/LiquidEvaporationSpalding
 wclean ./src/dynamicMesh
+wclean ./src/fluxSchemes
+wclean ./src/radiationModels
 wclean ./src/dfCombustionModels
 wclean ./src/TurbulenceModels/compressible
 wclean ./src/TurbulenceModels/turbulenceModels
@@ -25,6 +28,7 @@ wclean ./applications/solvers/df0DFoam
 wclean ./applications/solvers/dfLowMachFoam
 wclean ./applications/solvers/dfHighSpeedFoam
 wclean ./applications/solvers/dfBuoyancyFoam
+wclean ./applications/solvers/dfSteadyFoam
 
 rm -rf src_orig/
 rm -rf bin/

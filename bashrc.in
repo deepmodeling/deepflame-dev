@@ -5,6 +5,7 @@ export LIBTORCH_ROOT=LIBTORCH_DIR
 export PYTHON_INC_DIR="PYTORCH_INC"
 export PYTHON_LIB_DIR="PYTORCH_LIB"
 export CANTERA_ROOT=LIBCANTERA_DIR
+export DF_CANTERA_LIB=$CANTERA_ROOT/lib/libcantera.so
 export CANTERA_MECH=1
 export CANTERA_REACTION=1
 export CANTERA_THERMO=1
@@ -14,6 +15,15 @@ export LD_LIBRARY_PATH=$LIBTORCH_ROOT/lib:$LD_LIBRARY_PATH
 export LD_LIBRARY_PATH=$CANTERA_ROOT/lib:$LD_LIBRARY_PATH
 export AMGX_DIR=@AMGX_DIR@
 export ODE_GPU_SOLVER=@ODE_GPU_SOLVER@
+
+export DF_PETSC_PREFIX="$DF_ROOT/thirdParty/petsc-mumps"
+if [ ! -f "$DF_PETSC_PREFIX/lib/pkgconfig/PETSc.pc" ] &&
+    _petsc_pc=$(dpkg-query -L libpetsc-real3.12-dev 2>/dev/null | grep '/lib/pkgconfig/PETSc\.pc$'); then
+    DF_PETSC_PREFIX=${_petsc_pc%/lib/pkgconfig/PETSc.pc}
+fi
+unset _petsc_pc
+export PKG_CONFIG_PATH="$DF_PETSC_PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export LD_LIBRARY_PATH="$DF_PETSC_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 export DF_APPBIN=pwd/platforms/$WM_OPTIONS/bin
 export DF_LIBBIN=pwd/platforms/$WM_OPTIONS/lib
