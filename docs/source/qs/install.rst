@@ -75,7 +75,6 @@ Prerequisites
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The default DeepFlame build uses **OpenFOAM-7**, **LibCantera**, and **PyTorch**.
-The ``dfSteadyFoam`` solver also requires **PETSc** with **MUMPS** support.
 
 First, install OpenFOAM-7.
 
@@ -130,44 +129,14 @@ Alternatively, one can `compile OpenFOAM-7 from source code <https://openfoam.or
 
 .. Note:: Check your ``Miniconda3/envs/deepflame`` directory and make sure the install was successful (lib/ include/ etc. exist).
 
-Install **PETSc with MUMPS** using one of the following methods.
+.. _configure:
 
-On `Ubuntu 20.04 <https://releases.ubuntu.com/focal/>`_, you can use APT to download
-and install the prebuilt ``.deb`` packages.
+Set Up the Build Environment
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. code-block:: bash
+**1. Load the OpenFOAM-7 environment**
 
-    sudo apt install --no-install-recommends libpetsc-real3.12-dev libmumps-5.2.1
-
-Alternatively, use ``thirdParty/install-petsc.sh`` to build
-`PETSc <https://petsc.org/release/install/download/>`_ 3.12.4 from source.
-The script builds `MUMPS <https://petsc.org/release/manualpages/Mat/MATSOLVERMUMPS/>`_
-with MPI support and configures PETSc to use MUMPS as a parallel direct solver.
-It then installs PETSc in ``thirdParty/petsc-mumps/``.
-
-.. note::
-    The script uses ``mpicc``, ``mpicxx``, and ``mpifort`` from your ``PATH``.
-    Make sure they belong to the same MPI installation that OpenFOAM uses.
-    If needed, source OpenFOAM's ``etc/bashrc`` first.
-
-    To use your own source archives, place them in ``thirdParty/distfiles/``
-    before running the script. Leave them compressed and keep the filenames
-    specified in ``thirdParty/install-petsc.sh``, such as ``petsc-3.12.4.tar.gz``.
-    The script downloads only missing archives and verifies the SHA-256
-    checksum of each archive.
-
-From the root of the cloned DeepFlame repository, run the PETSc installer
-before ``configure.sh``.
-
-.. code-block:: bash
-
-    ./thirdParty/install-petsc.sh
-
-Configure
-~~~~~~~~~~~~~~~~~~~~~~~~~
-**1. Source your OpenFOAM-7 bashrc to configure the $FOAM environment.**
-
-.. Note:: This depends on your own path for OpenFOAM-7 bashrc.
+Use the path to the ``etc/bashrc`` file in your OpenFOAM-7 installation.
 
 If you have installed using ``apt-get install``, then:
 
@@ -201,7 +170,7 @@ Then source the bashrc file by:
 
 .. Note:: Check your environment using ``echo $FOAM_ETC`` and you should get the directory path for your OpenFOAM-7 bashrc you just used in the above step.
 
-**2. Clone the DeepFlame repository:**
+**2. Clone the DeepFlame repository**
 
 .. code-block:: bash
 
@@ -215,12 +184,47 @@ If you want to use the submodules included in DeepFlame: the `WENO scheme <https
 
 Detailed instructions for compiling these two submodules can be found in their original repositories.
 
-
-**3. Configure the DeepFlame environment:**
+Enter the cloned repository.
 
 .. code-block:: bash
 
     cd deepflame-dev
+
+**3. Install PETSc with MUMPS**
+
+The ``dfSteadyFoam`` solver requires **PETSc** with **MUMPS** support. Choose one of the following installation methods.
+
+On `Ubuntu 20.04 <https://releases.ubuntu.com/focal/>`_, you can use APT to download
+and install the prebuilt ``.deb`` packages.
+
+.. code-block:: bash
+
+    sudo apt install --no-install-recommends libpetsc-real3.12-dev libmumps-5.2.1
+
+Alternatively, use ``thirdParty/install-petsc.sh`` to build
+`PETSc <https://petsc.org/release/install/download/>`_ 3.12.4 from source.
+The script builds `MUMPS <https://petsc.org/release/manualpages/Mat/MATSOLVERMUMPS/>`_
+with MPI support and configures PETSc to use MUMPS as a parallel direct solver.
+It then installs PETSc in ``thirdParty/petsc-mumps/``.
+
+.. note::
+
+    To use your own source archives, place them in ``thirdParty/distfiles/``
+    before running the script. Leave them compressed and keep the filenames
+    specified in ``thirdParty/install-petsc.sh``, such as ``petsc-3.12.4.tar.gz``.
+    The script downloads only missing archives and verifies the SHA-256
+    checksum of each archive.
+
+To build from source, run the installer from the repository root.
+
+.. code-block:: bash
+
+    ./thirdParty/install-petsc.sh
+
+**4. Configure the DeepFlame environment**
+
+.. code-block:: bash
+
     . configure.sh --use_pytorch
     source ./bashrc
 
